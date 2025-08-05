@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { app } from "@/lib/firebase"
 import { createUserWithEmailAndPassword, getAuth } from "firebase/auth"
+import { Loader2 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -22,6 +23,7 @@ import { useState } from "react"
 export default function SignUpPage() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
+    const [isLoading, setIsLoading] = useState(false)
     const router = useRouter()
     const { toast } = useToast()
 
@@ -35,6 +37,7 @@ export default function SignUpPage() {
             });
             return;
         }
+        setIsLoading(true)
         try {
             const auth = getAuth(app)
             await createUserWithEmailAndPassword(auth, email, password)
@@ -59,6 +62,8 @@ export default function SignUpPage() {
                 description: error.message || 'There was an issue creating your account.',
                 variant: 'destructive'
             })
+        } finally {
+            setIsLoading(false)
         }
     }
 
@@ -74,15 +79,18 @@ export default function SignUpPage() {
         <CardContent className="grid gap-4">
             <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
             </div>
             <div className="grid gap-2">
             <Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)}/>
+            <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading}/>
             </div>
         </CardContent>
         <CardFooter className="flex-col">
-            <Button className="w-full">Sign up</Button>
+            <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading && <Loader2 className="animate-spin" />}
+                {isLoading ? 'Signing up...' : 'Sign up'}
+            </Button>
             <div className="mt-4 text-center text-sm">
             Already have an account?{" "}
             <Link href="/sign-in" className="underline">
