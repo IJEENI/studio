@@ -6,9 +6,10 @@ import { db } from '@/lib/firebase-admin';
 import { Form, SurveyResponse } from '@/types';
 import { Download, Eye } from 'lucide-react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { getSession } from '@/lib/auth';
 
 async function getSurvey(id: string) {
     const doc = await db.collection('surveys').doc(id).get();
@@ -28,12 +29,19 @@ async function getResponses(id: string) {
 
 
 export default async function ResponsesPage({ params }: { params: { id: string }}) {
+  const session = await getSession();
   const survey = await getSurvey(params.id);
-  const responses = await getResponses(params.id);
-
+  
   if (!survey) {
     notFound();
   }
+
+  if (survey.ownerId !== session?.uid) {
+    redirect('/sign-in');
+  }
+  
+  const responses = await getResponses(params.id);
+
 
   return (
     <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
@@ -64,6 +72,7 @@ export default async function ResponsesPage({ params }: { params: { id: string }
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Submission Date</TableHead>
+                                    <TableHead>Respondent</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -73,6 +82,7 @@ export default async function ResponsesPage({ params }: { params: { id: string }
                                         <TableCell>
                                             {format(new Date(response.submittedAt), 'PPP p')}
                                         </TableCell>
+                                        <TableCell>{response.respondentEmail || 'Anonymous'}</TableCell>
                                         <TableCell className="text-right">
                                              <Button variant="ghost" size="icon" asChild>
                                                 <Link href={`/surveys/${survey.id}/responses/${response.id}`} title="View Response">

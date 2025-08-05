@@ -1,4 +1,5 @@
 
+
 export type QuestionType =
   | 'short-answer'
   | 'paragraph'
@@ -34,6 +35,8 @@ export interface Form {
   questions: Question[];
   settings: {
     confirmationMessage: string;
+    access: 'public' | 'private';
+    invitedEmails?: string[];
   };
   ownerId?: string;
   responseCount?: number;
@@ -50,4 +53,5 @@ export interface SurveyResponse {
   surveyId: string;
   submittedAt: number;
   answers: Answer[];
+  respondentEmail?: string;
 }

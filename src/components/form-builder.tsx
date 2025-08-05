@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -25,6 +26,8 @@ const emptyForm: Form = {
   ],
   settings: {
     confirmationMessage: 'Your response has been recorded.',
+    access: 'public',
+    invitedEmails: [],
   },
 };
 
@@ -51,6 +54,16 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
 
   const updateFormHeader = (data: Partial<Pick<Form, 'title' | 'description'>>) => {
     setForm((prevForm) => ({ ...prevForm, ...data }));
+  };
+
+  const updateFormSettings = (settings: Partial<Form['settings']>) => {
+    setForm(prevForm => ({
+      ...prevForm,
+      settings: {
+        ...prevForm.settings,
+        ...settings,
+      },
+    }));
   };
 
   const addQuestion = (type: QuestionType) => {
@@ -196,7 +209,12 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
           />
         ))}
       </div>
-      <FormToolbar addQuestion={addQuestion} form={form} onFormGenerate={handleAiGenerate} />
+      <FormToolbar 
+        addQuestion={addQuestion} 
+        form={form} 
+        onFormGenerate={handleAiGenerate}
+        onSettingsChange={updateFormSettings}
+      />
     </div>
   );
 }

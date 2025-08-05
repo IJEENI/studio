@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -13,12 +14,14 @@ import { Label } from '@/components/ui/label';
 import { Button } from './ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { useToast } from '@/hooks/use-toast';
+import type { User } from 'firebase/auth';
 
 interface FormRendererProps {
   form: Form;
+  session: { email?: string | null; uid: string; } | null
 }
 
-export default function FormRenderer({ form }: FormRendererProps) {
+export default function FormRenderer({ form, session }: FormRendererProps) {
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { toast } = useToast();
@@ -182,15 +185,16 @@ export default function FormRenderer({ form }: FormRendererProps) {
         });
 
         if (!response.ok) {
-            throw new Error('Failed to submit response');
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Failed to submit response');
         }
         setIsSubmitted(true);
 
-    } catch (error) {
+    } catch (error: any) {
         console.error(error);
         toast({
             title: 'Error',
-            description: 'There was an issue submitting your response. Please try again.',
+            description: error.message || 'There was an issue submitting your response. Please try again.',
             variant: 'destructive',
         });
     }

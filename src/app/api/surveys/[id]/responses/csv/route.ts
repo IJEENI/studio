@@ -1,4 +1,5 @@
 
+
 import { db } from '@/lib/firebase-admin';
 import { Form, SurveyResponse, Answer } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
@@ -49,11 +50,12 @@ export async function GET(
     const questionOrder = survey.questions.map(q => q.id);
 
     // CSV Headers
-    const headers = ['"Submission Date"', ...survey.questions.map(q => `"${q.title}"`)].join(',');
+    const headers = ['"Submission Date"', '"Respondent"', ...survey.questions.map(q => `"${q.title}"`)].join(',');
     
     // CSV Rows
     const rows = responses.map(response => {
         const submissionDate = `"${format(new Date(response.submittedAt), 'yyyy-MM-dd HH:mm:ss')}"`;
+        const respondent = `"${response.respondentEmail || 'Anonymous'}"`;
         const answerMap = new Map(response.answers.map(a => [a.questionId, a.value]));
         
         const orderedAnswers = questionOrder.map(qid => {
@@ -61,7 +63,7 @@ export async function GET(
             return formatAnswerForCsv(value);
         });
 
-        return [submissionDate, ...orderedAnswers].join(',');
+        return [submissionDate, respondent, ...orderedAnswers].join(',');
     });
 
     const csvContent = [headers, ...rows].join('\n');
