@@ -5,11 +5,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { db } from '@/lib/firebase-admin';
 import type { Form } from '@/types';
-import { Eye, Pencil, Trash2, BarChart3 } from 'lucide-react';
+import { Eye, Pencil, Trash2, BarChart3, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import DeleteSurveyDialog from '@/components/delete-survey-dialog';
 import UserNav from '@/components/user-nav';
 import { getSession } from '@/lib/auth';
+import ShareSurveyButton from '@/components/share-survey-button';
 
 async function getSurveys(userId?: string) {
   if (!userId) {
@@ -63,13 +64,14 @@ export default async function Home() {
                                             <TableCell className="font-medium">{survey.title}</TableCell>
                                             <TableCell className="text-center">{survey.responseCount || 0}</TableCell>
                                             <TableCell className="text-right space-x-2">
+                                                <ShareSurveyButton surveyId={survey.id} />
                                                 <Button variant="ghost" size="icon" asChild>
                                                     <Link href={`/surveys/${survey.id}/responses`} title="Responses">
                                                         <BarChart3 />
                                                     </Link>
                                                 </Button>
                                                 <Button variant="ghost" size="icon" asChild>
-                                                    <Link href={`/surveys/${survey.id}`} title="View">
+                                                    <Link href={`/surveys/${survey.id}`} title="View" target="_blank">
                                                         <Eye />
                                                     </Link>
                                                 </Button>
