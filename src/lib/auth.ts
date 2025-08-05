@@ -1,10 +1,10 @@
 
-import { auth, isFirebaseAdminConfigValid } from 'firebase-admin';
+import { auth, isFirebaseAdminConfigValid } from '@/lib/firebase-admin';
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 
 export async function getSession(req?: NextRequest) {
-    if (!isFirebaseAdminConfigValid()) {
+    if (!isFirebaseAdminConfigValid() || !auth) {
         return null;
     }
     const cookieStore = cookies();
@@ -15,7 +15,7 @@ export async function getSession(req?: NextRequest) {
     }
     
     try {
-        const decodedClaims = await auth().verifySessionCookie(sessionCookie, true);
+        const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
         return decodedClaims
     } catch (error) {
         // Session cookie is invalid or expired.
