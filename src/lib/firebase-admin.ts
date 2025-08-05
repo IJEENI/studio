@@ -1,36 +1,38 @@
 import * as admin from 'firebase-admin';
 
 const firebaseConfig = {
-    projectId: process.env.FIREBASE_PROJECT_ID,
-    privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-    clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    privateKey: process.env.NEXT_PUBLIC_FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+    clientEmail: process.env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
 };
-
-if (!admin.apps.length) {
-  try {
-    if (firebaseConfig.projectId && firebaseConfig.privateKey && firebaseConfig.clientEmail) {
-        admin.initializeApp({
-          credential: admin.credential.cert(firebaseConfig),
-          databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
-        });
-    } else {
-        console.warn("Firebase Admin SDK not initialized. Missing environment variables (FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL). Some server-side functionality will be disabled.");
-    }
-  } catch (error) {
-    console.error('Firebase admin initialization error', error);
-  }
-}
 
 let db: admin.firestore.Firestore;
 let auth: admin.auth.Auth;
 
-if (admin.apps.length > 0) {
-    db = admin.firestore();
-    auth = admin.auth();
-} else {
-    // Provide mock instances to prevent runtime errors in development if firebase is not configured
-    // This allows the application to run without a Firebase connection.
-    console.warn("Using mock Firebase services. Connect to Firebase for full functionality.");
+// Function to initialize Firebase Admin SDK
+const initializeFirebaseAdmin = () => {
+  try {
+    if (firebaseConfig.projectId && firebaseConfig.privateKey && firebaseConfig.clientEmail) {
+        admin.initializeApp({
+ credential: admin.credential.cert(firebaseConfig),
+ databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
+        });
+        db = admin.firestore();
+        auth = admin.auth();
+        console.log("Firebase Admin SDK initialized successfully.");
+    } else {
+        console.warn("Firebase Admin SDK not initialized. Missing environment variables (FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL). Using mock services.");
+        initializeMockFirebase();
+    }
+  } catch (error) {
+    console.error('Firebase admin initialization error', error);
+    console.warn("Using mock Firebase services due to initialization error.");
+    initializeMockFirebase();
+  }
+};
+
+// Function to initialize mock Firebase services
+const initializeMockFirebase = () => {
     const mockDb = {
         collection: (collectionPath: string) => ({
             doc: (docPath: string) => ({
@@ -67,8 +69,20 @@ if (admin.apps.length > 0) {
         createSessionCookie: () => Promise.reject("Firebase not configured"),
         verifySessionCookie: () => Promise.reject("Firebase not configured"),
     };
+    // Cast to unknown first, then to the desired type
     db = mockDb as unknown as admin.firestore.Firestore;
-    auth = mockAuth as admin.auth.Auth;
+    auth = mockAuth as unknown as admin.auth.Auth;
+    console.warn("Using mock Firebase services. Connect to Firebase for full functionality.");
+};
+
+// Initialize Firebase Admin SDK when the module is loaded
+if (!admin.apps.length) {
+  initializeFirebaseAdmin();
+} else {
+  // If already initialized (e.g., in a development environment with hot-reloading)
+    db = admin.firestore();
+    auth = admin.auth();
+  console.log("Firebase Admin SDK already initialized.");
 }
 
 
