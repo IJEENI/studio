@@ -1,11 +1,25 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
+import { isFirebaseConfigValid } from '@/lib/firebase';
+import { AlertTriangle } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Formulate',
   description: 'An intuitive form builder',
 };
+
+const MissingFirebaseConfigWarning = () => {
+    if (isFirebaseConfigValid()) {
+        return null;
+    }
+    return (
+        <div className="bg-destructive text-destructive-foreground p-2 text-center text-sm flex items-center justify-center gap-2">
+            <AlertTriangle className="h-4 w-4" />
+            <span className="font-bold">Warning:</span> Firebase is not configured. Please add your client-side credentials to .env.local to enable all features.
+        </div>
+    )
+}
 
 export default function RootLayout({
   children,
@@ -20,6 +34,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet"></link>
       </head>
       <body className="font-body antialiased">
+        <MissingFirebaseConfigWarning />
         {children}
         <Toaster />
       </body>

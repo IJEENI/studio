@@ -10,19 +10,17 @@ const firebaseConfig: FirebaseOptions = {
     appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Function to check if all required firebase config values are present
-function isFirebaseConfigValid(config: FirebaseOptions): boolean {
-    return Object.values(config).every(value => !!value);
+// This function is now exported so it can be used elsewhere.
+export function isFirebaseConfigValid(): boolean {
+    return Object.values(firebaseConfig).every(value => !!value);
 }
 
 // Initialize Firebase
 let app;
 if (typeof window !== 'undefined') { // Ensure this only runs on the client
     if (!getApps().length) {
-        if (isFirebaseConfigValid(firebaseConfig)) {
+        if (isFirebaseConfigValid()) {
             app = initializeApp(firebaseConfig);
-        } else {
-            console.error("Firebase configuration is missing or incomplete. Please check your .env file.");
         }
     } else {
         app = getApp();
@@ -31,4 +29,3 @@ if (typeof window !== 'undefined') { // Ensure this only runs on the client
 
 
 export { app };
-
