@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Input } from '@/components/ui/input';
@@ -45,7 +46,7 @@ const ItemEditor = ({
             <Input
                 value={item.value}
                 onChange={(e) => updateItem(item.id, e.target.value)}
-                className="flex-grow"
+                className="flex-grow bg-transparent border-0 border-b-2 rounded-none focus:bg-secondary/30 focus:ring-0 focus:border-primary"
             />
             <Button
                 variant="ghost"
@@ -58,7 +59,7 @@ const ItemEditor = ({
             </Button>
             </div>
         ))}
-        <Button variant="link" onClick={addItem} className="text-primary">
+        <Button variant="link" onClick={addItem} className="text-primary p-0">
             Add {label.toLowerCase().slice(0, -1)}
         </Button>
     </div>

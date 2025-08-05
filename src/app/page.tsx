@@ -61,7 +61,7 @@ export default async function Home() {
                                     surveys.map((survey) => (
                                         <TableRow key={survey.id}>
                                             <TableCell className="font-medium">{survey.title}</TableCell>
-                                            <TableCell className="text-center">0</TableCell>
+                                            <TableCell className="text-center">{survey.responseCount || 0}</TableCell>
                                             <TableCell className="text-right space-x-2">
                                                 <Button variant="ghost" size="icon" asChild>
                                                     <Link href={`/surveys/${survey.id}/responses`} title="Responses">

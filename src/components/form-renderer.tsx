@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -28,20 +29,20 @@ export default function FormRenderer({ form }: FormRendererProps) {
 
   const renderQuestion = (question: Question) => {
     const { id, type, title, required } = question;
-    const value = answers[id] || '';
+    const value = answers[id];
 
     switch (type) {
       case 'short-answer':
-        return <Input placeholder="Your answer" value={value} onChange={(e) => handleValueChange(id, e.target.value)} required={required}/>;
+        return <Input placeholder="Your answer" value={value || ''} onChange={(e) => handleValueChange(id, e.target.value)} required={required}/>;
       case 'paragraph':
-        return <Textarea placeholder="Your answer" value={value} onChange={(e) => handleValueChange(id, e.target.value)} required={required}/>;
+        return <Textarea placeholder="Your answer" value={value || ''} onChange={(e) => handleValueChange(id, e.target.value)} required={required}/>;
       case 'multiple-choice':
         return (
           <RadioGroup onValueChange={(val) => handleValueChange(id, val)} value={value} required={required}>
             {question.options?.map((option: Option) => (
               <div key={option.id} className="flex items-center space-x-2">
-                <RadioGroupItem value={option.value} id={option.id} />
-                <Label htmlFor={option.id}>{option.value}</Label>
+                <RadioGroupItem value={option.value} id={`${id}-${option.id}`} />
+                <Label htmlFor={`${id}-${option.id}`}>{option.value}</Label>
               </div>
             ))}
           </RadioGroup>
@@ -52,8 +53,8 @@ export default function FormRenderer({ form }: FormRendererProps) {
             {question.options?.map((option: Option) => (
               <div key={option.id} className="flex items-center space-x-2">
                 <Checkbox
-                  id={option.id}
-                  checked={value.includes && value.includes(option.value)}
+                  id={`${id}-${option.id}`}
+                  checked={value?.includes && value.includes(option.value)}
                   onCheckedChange={(checked) => {
                     const currentSelection = value || [];
                     const newSelection = checked
@@ -62,7 +63,7 @@ export default function FormRenderer({ form }: FormRendererProps) {
                     handleValueChange(id, newSelection);
                   }}
                 />
-                <Label htmlFor={option.id}>{option.value}</Label>
+                <Label htmlFor={`${id}-${option.id}`}>{option.value}</Label>
               </div>
             ))}
           </div>
@@ -110,7 +111,7 @@ export default function FormRenderer({ form }: FormRendererProps) {
                     {question.rows?.map(row => (
                         <TableRow key={row.id}>
                             <TableCell>{row.value}</TableCell>
-                             <RadioGroup className="flex" onValueChange={(val) => handleValueChange(id, {...value, [row.id]: val})} value={value[row.id]} required={required}>
+                             <RadioGroup className="flex justify-around" onValueChange={(val) => handleValueChange(id, {...value, [row.value]: val})} value={value?.[row.value]} required={required}>
                                 {question.columns?.map(col => (
                                     <TableCell key={col.id} className="text-center">
                                         <RadioGroupItem value={col.value} id={`${question.id}-${row.id}-${col.id}`} />
@@ -138,13 +139,14 @@ export default function FormRenderer({ form }: FormRendererProps) {
                             {question.columns?.map(col => (
                                 <TableCell key={col.id} className="text-center">
                                     <Checkbox id={`${question.id}-${row.id}-${col.id}`} 
-                                     checked={value[row.id]?.includes(col.value)}
+                                     checked={value?.[row.value]?.includes(col.value)}
                                      onCheckedChange={(checked) => {
-                                        const currentRowSelection = value[row.id] || [];
+                                        const currentAnswers = value || {};
+                                        const currentRowSelection = currentAnswers[row.value] || [];
                                         const newRowSelection = checked
                                             ? [...currentRowSelection, col.value]
                                             : currentRowSelection.filter((v: string) => v !== col.value);
-                                        handleValueChange(id, {...value, [row.id]: newRowSelection});
+                                        handleValueChange(id, {...currentAnswers, [row.value]: newRowSelection});
                                      }}
                                     />
                                 </TableCell>
@@ -200,7 +202,7 @@ export default function FormRenderer({ form }: FormRendererProps) {
 
   if (isSubmitted) {
     return (
-        <Card className="text-center">
+        <Card className="text-center p-8">
             <CardHeader>
                 <CardTitle className="text-3xl">Thank You!</CardTitle>
             </CardHeader>
@@ -220,6 +222,9 @@ export default function FormRenderer({ form }: FormRendererProps) {
           {form.description && (
             <CardDescription className="text-base pt-2">{form.description}</CardDescription>
           )}
+           <CardDescription className="text-xs pt-4 text-destructive">
+            * Required
+          </CardDescription>
         </CardHeader>
       </Card>
 

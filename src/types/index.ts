@@ -1,3 +1,4 @@
+
 export type QuestionType =
   | 'short-answer'
   | 'paragraph'
@@ -35,12 +36,13 @@ export interface Form {
     confirmationMessage: string;
   };
   ownerId?: string;
+  responseCount?: number;
 }
 
 export interface Answer {
   questionId: string;
   type: QuestionType;
-  value: string | string[] | Record<string, string>;
+  value: string | string[] | Record<string, string> | Record<string, string[]>;
 }
 
 export interface SurveyResponse {
