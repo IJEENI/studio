@@ -1,3 +1,4 @@
+
 import { db } from '@/lib/firebase-admin';
 import { Form } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
@@ -25,8 +26,7 @@ export async function POST(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
-    const survey: Form = await req.json();
-    const { id, ...surveyData } = survey;
+    const surveyData: Omit<Form, 'id'> = await req.json();
     const docRef = await db.collection('surveys').add({
       ...surveyData,
       ownerId: session.uid

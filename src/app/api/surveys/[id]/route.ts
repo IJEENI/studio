@@ -1,3 +1,4 @@
+
 import { db } from '@/lib/firebase-admin';
 import { Form } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
@@ -40,9 +41,9 @@ export async function PUT(
         return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
-    const survey: Partial<Form> = await req.json();
-    await db.collection('surveys').doc(params.id).update(survey);
-    return NextResponse.json({ id: params.id, ...survey });
+    const surveyData: Partial<Form> = await req.json();
+    await db.collection('surveys').doc(params.id).update(surveyData);
+    return NextResponse.json({ id: params.id, ...surveyData });
   } catch (error) {
     console.error('Error updating survey:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
