@@ -36,3 +36,16 @@ export interface Form {
   };
   ownerId?: string;
 }
+
+export interface Answer {
+  questionId: string;
+  type: QuestionType;
+  value: string | string[] | Record<string, string>;
+}
+
+export interface SurveyResponse {
+  id: string;
+  surveyId: string;
+  submittedAt: number;
+  answers: Answer[];
+}

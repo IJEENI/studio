@@ -1,6 +1,7 @@
 'use client';
 
-import type { Form, Question, Option } from '@/types';
+import { useState } from 'react';
+import type { Form, Question, Option, Answer, QuestionType } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,80 +11,119 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Button } from './ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { useToast } from '@/hooks/use-toast';
 
 interface FormRendererProps {
   form: Form;
 }
 
-const renderQuestion = (question: Question) => {
-  const { type, title, required } = question;
+export default function FormRenderer({ form }: FormRendererProps) {
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const { toast } = useToast();
 
-  const renderTitle = () => (
-    <h3 className="font-medium text-lg mb-4">
-      {title} {required && <span className="text-destructive">*</span>}
-    </h3>
-  );
+  const handleValueChange = (questionId: string, value: any) => {
+    setAnswers((prev) => ({ ...prev, [questionId]: value }));
+  };
 
-  switch (type) {
-    case 'short-answer':
-      return <Input placeholder="Your answer" />;
-    case 'paragraph':
-      return <Textarea placeholder="Your answer" />;
-    case 'multiple-choice':
-      return (
-        <RadioGroup>
-          {question.options?.map((option: Option) => (
-            <div key={option.id} className="flex items-center space-x-2">
-              <RadioGroupItem value={option.value} id={option.id} />
-              <Label htmlFor={option.id}>{option.value}</Label>
-            </div>
-          ))}
-        </RadioGroup>
-      );
-    case 'checkboxes':
-      return (
-        <div className="space-y-2">
-          {question.options?.map((option: Option) => (
-            <div key={option.id} className="flex items-center space-x-2">
-              <Checkbox id={option.id} />
-              <Label htmlFor={option.id}>{option.value}</Label>
-            </div>
-          ))}
-        </div>
-      );
-    case 'dropdown':
-      return (
-        <Select>
-          <SelectTrigger className="w-[280px]">
-            <SelectValue placeholder="Choose an option" />
-          </SelectTrigger>
-          <SelectContent>
-            {question.options?.map((option: Option) => (
-              <SelectItem key={option.id} value={option.value}>
-                {option.value}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    case 'linear-scale':
-      return (
-        <div className="flex items-center justify-between gap-4">
-            <Label className="w-24 text-center">{question.scale?.fromLabel}</Label>
-            <RadioGroup className="flex">
-            {Array.from({ length: (question.scale?.to ?? 5) - (question.scale?.from ?? 1) + 1 }, (_, i) => i + (question.scale?.from ?? 1)).map(val => (
-                <div key={val} className="flex flex-col items-center gap-2 w-12">
-                    <Label htmlFor={`${question.id}-${val}`}>{val}</Label>
-                    <RadioGroupItem value={String(val)} id={`${question.id}-${val}`} />
-                </div>
-            ))}
-            </RadioGroup>
-            <Label className="w-24 text-center">{question.scale?.toLabel}</Label>
-        </div>
-      );
-    case 'multiple-choice-grid':
-    case 'checkbox-grid':
+  const renderQuestion = (question: Question) => {
+    const { id, type, title, required } = question;
+    const value = answers[id] || '';
+
+    switch (type) {
+      case 'short-answer':
+        return <Input placeholder="Your answer" value={value} onChange={(e) => handleValueChange(id, e.target.value)} required={required}/>;
+      case 'paragraph':
+        return <Textarea placeholder="Your answer" value={value} onChange={(e) => handleValueChange(id, e.target.value)} required={required}/>;
+      case 'multiple-choice':
         return (
+          <RadioGroup onValueChange={(val) => handleValueChange(id, val)} value={value} required={required}>
+            {question.options?.map((option: Option) => (
+              <div key={option.id} className="flex items-center space-x-2">
+                <RadioGroupItem value={option.value} id={option.id} />
+                <Label htmlFor={option.id}>{option.value}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        );
+      case 'checkboxes':
+        return (
+          <div className="space-y-2">
+            {question.options?.map((option: Option) => (
+              <div key={option.id} className="flex items-center space-x-2">
+                <Checkbox
+                  id={option.id}
+                  checked={value.includes && value.includes(option.value)}
+                  onCheckedChange={(checked) => {
+                    const currentSelection = value || [];
+                    const newSelection = checked
+                      ? [...currentSelection, option.value]
+                      : currentSelection.filter((v: string) => v !== option.value);
+                    handleValueChange(id, newSelection);
+                  }}
+                />
+                <Label htmlFor={option.id}>{option.value}</Label>
+              </div>
+            ))}
+          </div>
+        );
+      case 'dropdown':
+        return (
+          <Select onValueChange={(val) => handleValueChange(id, val)} value={value} required={required}>
+            <SelectTrigger className="w-[280px]">
+              <SelectValue placeholder="Choose an option" />
+            </SelectTrigger>
+            <SelectContent>
+              {question.options?.map((option: Option) => (
+                <SelectItem key={option.id} value={option.value}>
+                  {option.value}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        );
+      case 'linear-scale':
+        return (
+          <div className="flex items-center justify-between gap-4">
+              <Label className="w-24 text-center">{question.scale?.fromLabel}</Label>
+              <RadioGroup className="flex" onValueChange={(val) => handleValueChange(id, val)} value={value} required={required}>
+              {Array.from({ length: (question.scale?.to ?? 5) - (question.scale?.from ?? 1) + 1 }, (_, i) => i + (question.scale?.from ?? 1)).map(val => (
+                  <div key={val} className="flex flex-col items-center gap-2 w-12">
+                      <Label htmlFor={`${question.id}-${val}`}>{val}</Label>
+                      <RadioGroupItem value={String(val)} id={`${question.id}-${val}`} />
+                  </div>
+              ))}
+              </RadioGroup>
+              <Label className="w-24 text-center">{question.scale?.toLabel}</Label>
+          </div>
+        );
+      case 'multiple-choice-grid':
+        return (
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead></TableHead>
+                        {question.columns?.map(col => <TableHead key={col.id} className="text-center">{col.value}</TableHead>)}
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {question.rows?.map(row => (
+                        <TableRow key={row.id}>
+                            <TableCell>{row.value}</TableCell>
+                             <RadioGroup className="flex" onValueChange={(val) => handleValueChange(id, {...value, [row.id]: val})} value={value[row.id]} required={required}>
+                                {question.columns?.map(col => (
+                                    <TableCell key={col.id} className="text-center">
+                                        <RadioGroupItem value={col.value} id={`${question.id}-${row.id}-${col.id}`} />
+                                    </TableCell>
+                                ))}
+                            </RadioGroup>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        );
+    case 'checkbox-grid':
+         return (
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -97,13 +137,16 @@ const renderQuestion = (question: Question) => {
                             <TableCell>{row.value}</TableCell>
                             {question.columns?.map(col => (
                                 <TableCell key={col.id} className="text-center">
-                                    {type === 'multiple-choice-grid' ? (
-                                        <RadioGroup>
-                                            <RadioGroupItem value={`${row.id}-${col.id}`} id={`${question.id}-${row.id}-${col.id}`} />
-                                        </RadioGroup>
-                                    ) : (
-                                        <Checkbox id={`${question.id}-${row.id}-${col.id}`} />
-                                    )}
+                                    <Checkbox id={`${question.id}-${row.id}-${col.id}`} 
+                                     checked={value[row.id]?.includes(col.value)}
+                                     onCheckedChange={(checked) => {
+                                        const currentRowSelection = value[row.id] || [];
+                                        const newRowSelection = checked
+                                            ? [...currentRowSelection, col.value]
+                                            : currentRowSelection.filter((v: string) => v !== col.value);
+                                        handleValueChange(id, {...value, [row.id]: newRowSelection});
+                                     }}
+                                    />
                                 </TableCell>
                             ))}
                         </TableRow>
@@ -111,16 +154,63 @@ const renderQuestion = (question: Question) => {
                 </TableBody>
             </Table>
         );
-    case 'date':
-      return <Input type="date" className="w-[180px]" />;
-    case 'time':
-      return <Input type="time" className="w-[180px]" />;
-    default:
-      return null;
-  }
-};
+      case 'date':
+        return <Input type="date" className="w-[180px]" value={value} onChange={(e) => handleValueChange(id, e.target.value)} required={required}/>;
+      case 'time':
+        return <Input type="time" className="w-[180px]" value={value} onChange={(e) => handleValueChange(id, e.target.value)} required={required}/>;
+      default:
+        return null;
+    }
+  };
 
-export default function FormRenderer({ form }: FormRendererProps) {
+   const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const formattedAnswers: Answer[] = form.questions.map(q => ({
+        questionId: q.id,
+        type: q.type,
+        value: answers[q.id] || ''
+    }));
+
+    try {
+        const response = await fetch(`/api/surveys/${form.id}/responses`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ answers: formattedAnswers }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to submit response');
+        }
+        setIsSubmitted(true);
+
+    } catch (error) {
+        console.error(error);
+        toast({
+            title: 'Error',
+            description: 'There was an issue submitting your response. Please try again.',
+            variant: 'destructive',
+        });
+    }
+  };
+
+  const handleClear = () => {
+    setAnswers({});
+  }
+
+  if (isSubmitted) {
+    return (
+        <Card className="text-center">
+            <CardHeader>
+                <CardTitle className="text-3xl">Thank You!</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-lg">{form.settings.confirmationMessage}</p>
+            </CardContent>
+        </Card>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <Card>
@@ -133,7 +223,7 @@ export default function FormRenderer({ form }: FormRendererProps) {
         </CardHeader>
       </Card>
 
-      <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+      <form className="space-y-6" onSubmit={handleSubmit}>
         {form.questions.map((question) => (
           <Card key={question.id}>
             <CardContent className="p-6">
@@ -146,7 +236,7 @@ export default function FormRenderer({ form }: FormRendererProps) {
         ))}
          <div className="flex justify-between">
             <Button type="submit">Submit</Button>
-            <Button variant="link">Clear form</Button>
+            <Button variant="link" type="button" onClick={handleClear}>Clear form</Button>
         </div>
       </form>
     </div>
