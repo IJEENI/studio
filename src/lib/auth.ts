@@ -8,8 +8,8 @@ export async function getSession(req?: NextRequest) {
         return null;
     }
     const cookieStore = cookies();
-    const sessionCookie = cookieStore.get('__session')?.value || '';
-
+    const sessionCookie = (await cookieStore).get('__session')?.value || '';
+    console.log('Session Cookie:', sessionCookie);
     if (!sessionCookie) {
         return null;
     }

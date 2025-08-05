@@ -12,11 +12,11 @@ export async function POST(
   try {
     const responseData: Omit<SurveyResponse, 'id' | 'surveyId' | 'submittedAt'> = await req.json();
     const surveyId = params.id;
-    const surveyRef = db.collection('surveys').doc(surveyId);
+    const surveyRef = db!.collection('surveys').doc(surveyId);
     const session = await getSession();
 
     // Use a transaction to increment the response count and add the new response atomically.
-    await db.runTransaction(async (transaction) => {
+    await db!.runTransaction(async (transaction) => {
       const surveyDoc = await transaction.get(surveyRef);
       if (!surveyDoc.exists) {
         throw new Error("Survey not found");
@@ -60,12 +60,12 @@ export async function GET(
 ) {
     try {
         const session = await getSession();
-        const surveyDoc = await db.collection('surveys').doc(params.id).get();
+        const surveyDoc = await db!.collection('surveys').doc(params.id).get();
         if (!surveyDoc.exists || surveyDoc.data()?.ownerId !== session?.uid) {
             return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
         }
 
-        const snapshot = await db.collection('surveys').doc(params.id).collection('responses').orderBy('submittedAt', 'desc').get();
+        const snapshot = await db!.collection('surveys').doc(params.id).collection('responses').orderBy('submittedAt', 'desc').get();
         if (snapshot.empty) {
             return NextResponse.json([]);
         }

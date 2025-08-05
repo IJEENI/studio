@@ -169,7 +169,10 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
 
     // Get the authentication token
     const authToken = await getAuthToken();
+    console.log("Auth Token:", authToken);
+    console.log("Current User:", getAuth().currentUser);
     if (!authToken) {
+      console.error("Authentication token not found. User is not logged in.");
         toast({ title: 'Error', description: 'You must be logged in to save a survey.', variant: 'destructive' });
         return;
     }
@@ -180,6 +183,7 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
         body: JSON.stringify(form),
       });
+ console.log('Response:', response, 'Status:', response.status);
       
 
       if (!response.ok) {
@@ -202,7 +206,7 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
 
 
     } catch (error) {
-      console.error(error);
+      console.error('Error: ',error);
       toast({
         title: 'Error',
         description: 'There was an issue saving your survey. Please try again.',

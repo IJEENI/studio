@@ -31,7 +31,7 @@ export async function GET(
 ) {
   try {
     const session = await getSession();
-    const surveyDoc = await db.collection('surveys').doc(params.id).get();
+    const surveyDoc = await db!.collection('surveys').doc(params.id).get();
 
     if (!surveyDoc.exists) {
       return NextResponse.json({ message: 'Survey not found' }, { status: 404 });
@@ -43,7 +43,7 @@ export async function GET(
         return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
-    const responsesSnapshot = await db.collection('surveys').doc(params.id).collection('responses').orderBy('submittedAt', 'asc').get();
+    const responsesSnapshot = await db!.collection('surveys').doc(params.id).collection('responses').orderBy('submittedAt', 'asc').get();
     const responses = responsesSnapshot.docs.map(doc => doc.data() as Omit<SurveyResponse, 'id' | 'surveyId'>);
 
     const questionMap = new Map(survey.questions.map(q => [q.id, q.title]));

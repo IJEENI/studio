@@ -11,7 +11,7 @@ export async function GET() {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
-    const snapshot = await db.collection('surveys').where('ownerId', '==', session.uid).get();
+    const snapshot = await db!.collection('surveys').where('ownerId', '==', session.uid).get();
     const surveys = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     return NextResponse.json(surveys);
   } catch (error) {
@@ -23,11 +23,12 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
      const session = await getSession();
+     console.log('Session:', session);
     if (!session) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
     const surveyData: Omit<Form, 'id'> = await req.json();
-    const docRef = await db.collection('surveys').add({
+    const docRef = await db!.collection('surveys').add({
       ...surveyData,
       ownerId: session.uid
     });

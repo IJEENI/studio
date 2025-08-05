@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 
 async function getSurvey(id: string) {
-    const doc = await db.collection('surveys').doc(id).get();
+    const doc = await db!.collection('surveys').doc(id).get();
     if (!doc.exists) {
         return null;
     }
@@ -17,7 +17,7 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const doc = await db.collection('surveys').doc(params.id).get();
+    const doc = await db!.collection('surveys').doc(params.id).get();
     if (!doc.exists) {
       return NextResponse.json({ message: 'Survey not found' }, { status: 404 });
     }
@@ -42,7 +42,7 @@ export async function PUT(
     }
 
     const surveyData: Partial<Form> = await req.json();
-    await db.collection('surveys').doc(params.id).update(surveyData);
+    await db!.collection('surveys').doc(params.id).update(surveyData);
     return NextResponse.json({ id: params.id, ...surveyData });
   } catch (error) {
     console.error('Error updating survey:', error instanceof Error ? error.message : error);
@@ -62,7 +62,7 @@ export async function DELETE(
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
-    await db.collection('surveys').doc(params.id).delete();
+    await db!.collection('surveys').doc(params.id).delete();
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error('Error deleting survey:', error);
