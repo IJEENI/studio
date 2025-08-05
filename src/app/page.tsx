@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { db } from '@/lib/firebase-admin';
+import { db, isFirebaseAdminConfigValid } from '@/lib/firebase-admin';
 import type { Form } from '@/types';
 import { Eye, Pencil, Trash2, BarChart3, Share2 } from 'lucide-react';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ import { getSession } from '@/lib/auth';
 import ShareSurveyButton from '@/components/share-survey-button';
 
 async function getSurveys(userId?: string) {
-  if (!userId) {
+  if (!userId || !isFirebaseAdminConfigValid() || !db) {
     return [];
   }
   try {

@@ -1,10 +1,14 @@
 
-import { auth } from 'firebase-admin';
+import { auth, isFirebaseAdminConfigValid } from 'firebase-admin';
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 
 export async function getSession(req?: NextRequest) {
-    const sessionCookie = cookies().get('__session')?.value || '';
+    if (!isFirebaseAdminConfigValid()) {
+        return null;
+    }
+    const cookieStore = cookies();
+    const sessionCookie = cookieStore.get('__session')?.value || '';
 
     if (!sessionCookie) {
         return null;
@@ -12,9 +16,10 @@ export async function getSession(req?: NextRequest) {
     
     try {
         const decodedClaims = await auth().verifySessionCookie(sessionCookie, true);
-        return decodedClaims;
+        return decodedClaims
     } catch (error) {
-        console.error('Error verifying session cookie:', error);
+        // Session cookie is invalid or expired.
+        // It's not a server error, so we don't need to log it.
         return null;
     }
 }
