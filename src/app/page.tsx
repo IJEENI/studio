@@ -6,6 +6,7 @@ import { db } from '@/lib/firebase-admin';
 import type { Form } from '@/types';
 import { Eye, Pencil, Trash2, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
+import DeleteSurveyDialog from '@/components/delete-survey-dialog';
 
 async function getSurveys() {
   // This is a server component, so we can fetch data directly
@@ -68,9 +69,11 @@ export default async function Home() {
                                                         <Pencil />
                                                     </Link>
                                                 </Button>
-                                                <Button variant="ghost" size="icon" title="Delete">
-                                                    <Trash2 className="text-destructive" />
-                                                </Button>
+                                                <DeleteSurveyDialog surveyId={survey.id}>
+                                                    <Button variant="ghost" size="icon" title="Delete">
+                                                        <Trash2 className="text-destructive" />
+                                                    </Button>
+                                                </DeleteSurveyDialog>
                                             </TableCell>
                                         </TableRow>
                                     ))
