@@ -1,6 +1,15 @@
 import { db } from '@/lib/firebase-admin';
 import { Form } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { getSession } from '@/lib/auth';
+
+async function getSurvey(id: string) {
+    const doc = await db.collection('surveys').doc(id).get();
+    if (!doc.exists) {
+        return null;
+    }
+    return { id: doc.id, ...doc.data() } as Form;
+}
 
 export async function GET(
   req: NextRequest,
@@ -11,6 +20,7 @@ export async function GET(
     if (!doc.exists) {
       return NextResponse.json({ message: 'Survey not found' }, { status: 404 });
     }
+    // Public view, no auth needed
     return NextResponse.json({ id: doc.id, ...doc.data() });
   } catch (error) {
     console.error('Error fetching survey:', error);
@@ -23,6 +33,13 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const session = await getSession();
+    const surveyToUpdate = await getSurvey(params.id);
+
+    if (!session || surveyToUpdate?.ownerId !== session.uid) {
+        return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
     const survey: Partial<Form> = await req.json();
     await db.collection('surveys').doc(params.id).update(survey);
     return NextResponse.json({ id: params.id, ...survey });
@@ -37,6 +54,13 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const session = await getSession();
+    const surveyToDelete = await getSurvey(params.id);
+
+    if (!session || surveyToDelete?.ownerId !== session.uid) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
     await db.collection('surveys').doc(params.id).delete();
     return new Response(null, { status: 204 });
   } catch (error) {

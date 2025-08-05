@@ -1,10 +1,16 @@
 import { db } from '@/lib/firebase-admin';
 import { Form } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { getSession } from '@/lib/auth';
 
 export async function GET() {
   try {
-    const snapshot = await db.collection('surveys').get();
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
+    const snapshot = await db.collection('surveys').where('ownerId', '==', session.uid).get();
     const surveys = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     return NextResponse.json(surveys);
   } catch (error) {
@@ -15,10 +21,17 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+     const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
     const survey: Form = await req.json();
     const { id, ...surveyData } = survey;
-    const docRef = await db.collection('surveys').add(surveyData);
-    return NextResponse.json({ id: docRef.id, ...surveyData }, { status: 201 });
+    const docRef = await db.collection('surveys').add({
+      ...surveyData,
+      ownerId: session.uid
+    });
+    return NextResponse.json({ id: docRef.id, ...surveyData, ownerId: session.uid }, { status: 201 });
   } catch (error) {
     console.error('Error creating survey:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });

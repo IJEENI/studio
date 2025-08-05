@@ -34,4 +34,5 @@ export interface Form {
   settings: {
     confirmationMessage: string;
   };
+  ownerId?: string;
 }

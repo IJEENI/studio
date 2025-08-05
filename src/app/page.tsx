@@ -1,4 +1,5 @@
 
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -7,11 +8,15 @@ import type { Form } from '@/types';
 import { Eye, Pencil, Trash2, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import DeleteSurveyDialog from '@/components/delete-survey-dialog';
+import UserNav from '@/components/user-nav';
+import { getSession } from '@/lib/auth';
 
-async function getSurveys() {
-  // This is a server component, so we can fetch data directly
+async function getSurveys(userId?: string) {
+  if (!userId) {
+    return [];
+  }
   try {
-    const snapshot = await db.collection('surveys').get();
+    const snapshot = await db.collection('surveys').where('ownerId', '==', userId).get();
     const surveys = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Form));
     return surveys;
   } catch (error) {
@@ -21,16 +26,20 @@ async function getSurveys() {
 }
 
 export default async function Home() {
-    const surveys = await getSurveys();
+    const session = await getSession();
+    const surveys = await getSurveys(session?.uid);
 
     return (
         <main className="min-h-screen bg-background p-4 sm:p-6 md:p-8">
             <div className="max-w-7xl mx-auto">
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-3xl font-bold">My Surveys</h1>
-                    <Button asChild>
-                        <Link href="/build">Create New Survey</Link>
-                    </Button>
+                    <div className="flex items-center gap-4">
+                      <UserNav session={session} />
+                      <Button asChild>
+                          <Link href="/build">Create New Survey</Link>
+                      </Button>
+                    </div>
                 </div>
                 
                 <Card>
@@ -48,7 +57,7 @@ export default async function Home() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {surveys.length > 0 ? (
+                                {session && surveys.length > 0 ? (
                                     surveys.map((survey) => (
                                         <TableRow key={survey.id}>
                                             <TableCell className="font-medium">{survey.title}</TableCell>
@@ -80,7 +89,7 @@ export default async function Home() {
                                 ) : (
                                     <TableRow>
                                         <TableCell colSpan={3} className="text-center">
-                                            You haven't created any surveys yet.
+                                            {session ? "You haven't created any surveys yet." : "Please sign in to see your surveys."}
                                         </TableCell>
                                     </TableRow>
                                 )}
