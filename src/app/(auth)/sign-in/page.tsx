@@ -1,3 +1,4 @@
+
 'use client'
 
 import { Button } from "@/components/ui/button"
@@ -26,6 +27,14 @@ export default function SignInPage() {
 
     const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault()
+        if (!app) {
+            toast({
+                title: 'Error',
+                description: 'Firebase is not configured. Please check your environment variables.',
+                variant: 'destructive'
+            });
+            return;
+        }
         try {
             const auth = getAuth(app)
             await signInWithEmailAndPassword(auth, email, password)
