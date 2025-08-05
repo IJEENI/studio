@@ -1,4 +1,5 @@
 
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { db } from '@/lib/firebase-admin';
@@ -44,9 +45,11 @@ export default async function ResponsesPage({ params }: { params: { id: string }
                     </Button>
                     <h1 className="text-3xl font-bold">Survey Responses</h1>
                 </div>
-                <Button>
-                    <Download className="mr-2" />
-                    Download CSV
+                <Button asChild>
+                    <Link href={`/api/surveys/${params.id}/responses/csv`} target="_blank">
+                      <Download className="mr-2" />
+                      Download CSV
+                    </Link>
                 </Button>
             </div>
             
