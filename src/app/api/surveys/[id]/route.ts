@@ -45,7 +45,7 @@ export async function PUT(
     await db.collection('surveys').doc(params.id).update(surveyData);
     return NextResponse.json({ id: params.id, ...surveyData });
   } catch (error) {
-    console.error('Error updating survey:', error);
+    console.error('Error updating survey:', error instanceof Error ? error.message : error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
   }
 }

@@ -3,12 +3,7 @@
 
 import { PlusCircle, Eye, Bot, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { QUESTION_TYPES } from '@/lib/constants';
 import type { Form, QuestionType } from '@/types';
 import { PreviewDialog } from './preview-dialog';

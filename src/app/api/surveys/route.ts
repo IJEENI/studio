@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ id: docRef.id, ...surveyData, ownerId: session.uid }, { status: 201 });
   } catch (error) {
-    console.error('Error creating survey:', error);
+    console.error('Error creating survey:', error); // Log the error object for more details
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
   }
 }

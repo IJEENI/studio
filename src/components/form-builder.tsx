@@ -11,6 +11,7 @@ import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Save } from 'lucide-react';
+import { getAuth } from 'firebase/auth'; // Import Firebase Auth
 
 const getInitialForm = (): Form => ({
   id: '',
@@ -130,17 +131,56 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
     });
   };
 
+  // Function to get Firebase Auth token
+  const getAuthToken = async (): Promise<string | null> => {
+    try {
+      const auth = getAuth();
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        return await currentUser.getIdToken();
+      }
+      return null;
+    } catch (error) {
+      console.error("Error getting auth token:", error);
+      return null;
+    }
+  };
+
   const handleSave = async () => {
+    if (!form.title.trim()) {
+      toast({
+        title: 'Validation Error',
+        description: 'Please enter a title for your survey.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (form.questions.length === 0) {
+        toast({
+            title: 'Validation Error',
+            description: 'Please add at least one question to your survey.',
+            variant: 'destructive',
+          });
+          return;
+    }
     const isUpdating = !!form.id;
     const url = isUpdating ? `/api/surveys/${form.id}` : '/api/surveys';
     const method = isUpdating ? 'PUT' : 'POST';
 
+    // Get the authentication token
+    const authToken = await getAuthToken();
+    if (!authToken) {
+        toast({ title: 'Error', description: 'You must be logged in to save a survey.', variant: 'destructive' });
+        return;
+    }
+
     try {
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
         body: JSON.stringify(form),
       });
+      
 
       if (!response.ok) {
         throw new Error('Failed to save survey');
