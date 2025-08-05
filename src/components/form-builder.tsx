@@ -11,11 +11,9 @@ import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Save, Loader2 } from 'lucide-react';
-import { getAuth } from 'firebase/auth'; // Import Firebase Auth
-import { app } from '@/lib/firebase';
 
 const getInitialForm = (): Form => ({
-  id: '',
+  id: '', // Will be set by server when created
   title: 'Untitled Form',
   description: '',
   questions: [
@@ -133,25 +131,6 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
     });
   };
 
-  // Function to get Firebase Auth token
-  const getAuthToken = async (): Promise<string | null> => {
-    try {
-      if (!app) {
-        console.error("Firebase app not initialized");
-        return null;
-      }
-      const auth = getAuth(app);
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        return await currentUser.getIdToken();
-      }
-      return null;
-    } catch (error) {
-      console.error("Error getting auth token:", error);
-      return null;
-    }
-  };
-
   const handleSave = async () => {
     if (!form.title.trim()) {
       toast({
@@ -177,20 +156,15 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
     const url = isUpdating ? `/api/surveys/${form.id}` : '/api/surveys';
     const method = isUpdating ? 'PUT' : 'POST';
 
-    // Get the authentication token
-    const authToken = await getAuthToken();
-    if (!authToken) {
-      console.error("Authentication token not found. User is not logged in.");
-      toast({ title: 'Error', description: 'You must be logged in to save a survey.', variant: 'destructive' });
-      setIsSaving(false);
-      return;
-    }
-
     try {
+      // For new surveys, exclude the id field so server can generate it
+      const surveyData = isUpdating ? form : { ...form, id: undefined };
+
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-        body: JSON.stringify(form),
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // Include session cookies
+        body: JSON.stringify(surveyData),
       });
 
       if (!response.ok) {

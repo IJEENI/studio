@@ -70,8 +70,8 @@ export default async function Home() {
                                             <TableCell className="font-medium">{survey.title}</TableCell>
                                             <TableCell className="text-center">{survey.responseCount || 0}</TableCell>
                                             <TableCell className="text-right space-x-2">
-                                                <ShareSurveyButton 
-                                                    surveyId={survey.id} 
+                                                <ShareSurveyButton
+                                                    surveyId={survey.id}
                                                     surveyTitle={survey.title}
                                                     surveySettings={survey.settings}
                                                 />

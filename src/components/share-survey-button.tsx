@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Share2, Copy, Mail, QrCode, Link, Settings } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -33,8 +33,13 @@ export default function ShareSurveyButton({ surveyId, surveyTitle, surveySetting
   const [isOpen, setIsOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [isInviting, setIsInviting] = useState(false);
+  const [surveyUrl, setSurveyUrl] = useState('');
 
-  const surveyUrl = `${window.location.origin}/surveys/${surveyId}`;
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setSurveyUrl(`${window.location.origin}/surveys/${surveyId}`);
+    }
+  }, [surveyId]);
 
   const handleCopyLink = async () => {
     try {
@@ -53,6 +58,8 @@ export default function ShareSurveyButton({ surveyId, surveyTitle, surveySetting
   };
 
   const handleEmailShare = () => {
+    if (typeof window === 'undefined') return;
+
     const subject = encodeURIComponent(`Survey: ${surveyTitle || 'Please take this survey'}`);
     const body = encodeURIComponent(`Hi,\n\nI'd like to invite you to take this survey:\n\n${surveyUrl}\n\nThank you!`);
     window.open(`mailto:?subject=${subject}&body=${body}`);
@@ -91,7 +98,9 @@ export default function ShareSurveyButton({ surveyId, surveyTitle, surveySetting
       setInviteEmail('');
 
       // Refresh the page to update the invited emails list
-      window.location.reload();
+      if (typeof window !== 'undefined') {
+        window.location.reload();
+      }
     } catch (error) {
       console.error('Invitation error:', error);
       toast({
@@ -105,6 +114,8 @@ export default function ShareSurveyButton({ surveyId, surveyTitle, surveySetting
   };
 
   const handleSocialShare = (platform: string) => {
+    if (typeof window === 'undefined') return;
+
     const text = `Take this survey: ${surveyTitle || 'Survey'}`;
     const encodedUrl = encodeURIComponent(surveyUrl);
     const encodedText = encodeURIComponent(text);

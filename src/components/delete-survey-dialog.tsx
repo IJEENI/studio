@@ -14,9 +14,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
-import { app } from '@/lib/firebase';
-import { getAuth } from 'firebase/auth';
+import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
 interface DeleteSurveyDialogProps {
@@ -29,44 +27,25 @@ export default function DeleteSurveyDialog({ surveyId, children }: DeleteSurveyD
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const getAuthToken = async (): Promise<string | null> => {
-    try {
-      if (!app) {
-        console.error("Firebase app not initialized");
-        return null;
-      }
-      const auth = getAuth(app);
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        return await currentUser.getIdToken();
-      }
-      return null;
-    } catch (error) {
-      console.error("Error getting auth token:", error);
-      return null;
-    }
-  };
-
   const handleDelete = async () => {
     if (isDeleting) return;
 
+    if (!surveyId || surveyId === 'undefined' || surveyId === 'null') {
+      toast({
+        title: 'Error',
+        description: 'Invalid survey ID. Please try again.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsDeleting(true);
     try {
-      const authToken = await getAuthToken();
-      if (!authToken) {
-        toast({
-          title: 'Error',
-          description: 'You must be logged in to delete a survey.',
-          variant: 'destructive',
-        });
-        return;
-      }
+      const url = `/api/surveys/${surveyId}`;
 
-      const response = await fetch(`/api/surveys/${surveyId}`, {
+      const response = await fetch(url, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${authToken}`
-        },
+        credentials: 'include', // Include session cookies
       });
 
       if (!response.ok) {
@@ -85,7 +64,7 @@ export default function DeleteSurveyDialog({ surveyId, children }: DeleteSurveyD
       console.error('Delete error:', error);
       toast({
         title: 'Error',
-        description: error instanceof Error ? error.message : 'There was an issue deleting your survey. Please try again.',
+        description: error instanceof Error ? error.message : 'Failed to delete survey',
         variant: 'destructive',
       });
     } finally {
