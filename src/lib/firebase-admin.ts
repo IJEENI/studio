@@ -1,19 +1,52 @@
 import * as admin from 'firebase-admin';
 
+const firebaseConfig = {
+    projectId: process.env.FIREBASE_PROJECT_ID,
+    privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+    clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+};
+
 if (!admin.apps.length) {
   try {
-    admin.initializeApp({
-      credential: admin.credential.cert({
-        projectId: process.env.FIREBASE_PROJECT_ID,
-        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      }),
-      databaseURL: `https://${process.env.FIREBASE_PROJECT_ID}.firebaseio.com`,
-    });
+    if (firebaseConfig.projectId && firebaseConfig.privateKey && firebaseConfig.clientEmail) {
+        admin.initializeApp({
+          credential: admin.credential.cert(firebaseConfig),
+          databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
+        });
+    } else {
+        console.warn("Firebase Admin SDK not initialized. Missing environment variables.");
+    }
   } catch (error) {
     console.error('Firebase admin initialization error', error);
   }
 }
 
-export const db = admin.firestore();
-export const auth = admin.auth();
+let db: admin.firestore.Firestore;
+let auth: admin.auth.Auth;
+
+if (admin.apps.length > 0) {
+    db = admin.firestore();
+    auth = admin.auth();
+} else {
+    // Provide mock instances to prevent runtime errors in development if firebase is not configured
+    // This allows the application to run without a Firebase connection.
+    console.warn("Using mock Firebase services. Connect to Firebase for full functionality.");
+    const mockDb = {
+        collection: () => ({
+            doc: () => ({
+                get: () => Promise.resolve({ exists: false }),
+                set: () => Promise.resolve(),
+                update: () => Promise.resolve(),
+                delete: () => Promise.resolve(),
+            }),
+            get: () => Promise.resolve({ docs: [] }),
+            add: () => Promise.resolve({ id: 'mock-id' }),
+        }),
+    };
+    const mockAuth = {};
+    db = mockDb as unknown as admin.firestore.Firestore;
+    auth = mockAuth as admin.auth.Auth;
+}
+
+
+export { db, auth };

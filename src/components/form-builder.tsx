@@ -1,14 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Form, Question, QuestionType } from '@/types';
 import FormHeaderEditor from './form-header-editor';
 import QuestionCard from './question-card';
 import FormToolbar from './form-toolbar';
 import { createNewQuestion } from '@/lib/constants';
+import { Button } from './ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { Save } from 'lucide-react';
 
-const initialForm: Form = {
-  id: crypto.randomUUID(),
+const emptyForm: Form = {
+  id: '',
   title: 'Untitled Form',
   description: '',
   questions: [
@@ -24,11 +28,26 @@ const initialForm: Form = {
   },
 };
 
-export default function FormBuilder() {
-  const [form, setForm] = useState<Form>(initialForm);
+interface FormBuilderProps {
+  initialData?: Form | null;
+}
+
+export default function FormBuilder({ initialData }: FormBuilderProps) {
+  const [form, setForm] = useState<Form>(initialData || emptyForm);
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(
-    initialForm.questions[0]?.id || null
+    form.questions[0]?.id || null
   );
+  const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (initialData) {
+      setForm(initialData);
+      if (initialData.questions.length > 0) {
+        setSelectedQuestionId(initialData.questions[0].id)
+      }
+    }
+  }, [initialData]);
 
   const updateFormHeader = (data: Partial<Pick<Form, 'title' | 'description'>>) => {
     setForm((prevForm) => ({ ...prevForm, ...data }));
@@ -93,9 +112,56 @@ export default function FormBuilder() {
     });
   };
 
+  const handleSave = async () => {
+    const isUpdating = !!form.id;
+    const url = isUpdating ? `/api/surveys/${form.id}` : '/api/surveys';
+    const method = isUpdating ? 'PUT' : 'POST';
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save survey');
+      }
+
+      const savedSurvey = await response.json();
+      
+      toast({
+        title: 'Success!',
+        description: `Survey ${isUpdating ? 'updated' : 'created'} successfully.`,
+      });
+      
+      if (!isUpdating) {
+        router.push(`/build/${savedSurvey.id}`);
+      } else {
+        router.push(`/`);
+      }
+      router.refresh();
+
+
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: 'Error',
+        description: 'There was an issue saving your survey. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   return (
     <div className="relative flex w-full justify-center py-8 px-4">
       <div className="w-full max-w-4xl space-y-4">
+        <div className="flex justify-end mb-4">
+            <Button onClick={handleSave}>
+              <Save className="mr-2" />
+              {form.id ? 'Save Changes' : 'Save Survey'}
+            </Button>
+        </div>
         <FormHeaderEditor
           title={form.title}
           description={form.description}
