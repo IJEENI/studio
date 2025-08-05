@@ -1,0 +1,37 @@
+export type QuestionType =
+  | 'short-answer'
+  | 'paragraph'
+  | 'multiple-choice'
+  | 'checkboxes'
+  | 'dropdown'
+  | 'linear-scale'
+  | 'multiple-choice-grid'
+  | 'checkbox-grid'
+  | 'date'
+  | 'time';
+
+export interface Option {
+  id: string;
+  value: string;
+}
+
+export interface Question {
+  id: string;
+  title: string;
+  type: QuestionType;
+  required: boolean;
+  options?: Option[];
+  scale?: { from: number; to: number; fromLabel: string; toLabel: string };
+  rows?: Option[];
+  columns?: Option[];
+}
+
+export interface Form {
+  id: string;
+  title: string;
+  description: string;
+  questions: Question[];
+  settings: {
+    confirmationMessage: string;
+  };
+}
