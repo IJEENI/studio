@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Save } from 'lucide-react';
 
-const emptyForm: Form = {
+const getInitialForm = (): Form => ({
   id: '',
   title: 'Untitled Form',
   description: '',
@@ -29,16 +29,16 @@ const emptyForm: Form = {
     access: 'public',
     invitedEmails: [],
   },
-};
+});
 
 interface FormBuilderProps {
   initialData?: Form | null;
 }
 
 export default function FormBuilder({ initialData }: FormBuilderProps) {
-  const [form, setForm] = useState<Form>(initialData || emptyForm);
+  const [form, setForm] = useState<Form>(initialData || getInitialForm());
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(
-    form.questions[0]?.id || null
+    initialData?.questions[0]?.id || null
   );
   const { toast } = useToast();
   const router = useRouter();
@@ -49,6 +49,11 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
       if (initialData.questions.length > 0) {
         setSelectedQuestionId(initialData.questions[0].id)
       }
+    } else {
+        // Only set initial form on the client to avoid hydration mismatch
+        const clientOnlyInitialForm = getInitialForm();
+        setForm(clientOnlyInitialForm);
+        setSelectedQuestionId(clientOnlyInitialForm.questions[0].id);
     }
   }, [initialData]);
 
@@ -179,6 +184,11 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
         setSelectedQuestionId(null);
     }
   };
+
+  // Prevent rendering on server or before client-side state is initialized
+  if (!form.questions.length && !initialData) {
+    return null;
+  }
 
   return (
     <div className="relative flex w-full justify-center py-8 px-4">
