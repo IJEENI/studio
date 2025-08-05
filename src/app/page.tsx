@@ -11,7 +11,7 @@ import DeleteSurveyDialog from '@/components/delete-survey-dialog';
 import UserNav from '@/components/user-nav';
 import { getSession } from '@/lib/auth';
 import ShareSurveyButton from '@/components/share-survey-button';
-
+//implementation of getSession is assumed to be available
 async function getSurveys(userId?: string) {
     if (!userId || !isFirebaseAdminConfigValid()) {
         return [];
