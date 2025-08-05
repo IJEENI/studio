@@ -12,8 +12,8 @@ import type { Form } from '@/types';
 import FormRenderer from './form-renderer';
 
 interface PreviewDialogProps {
-    children: React.ReactNode;
-    form: Form;
+  children: React.ReactNode;
+  form: Form;
 }
 
 export function PreviewDialog({ children, form }: PreviewDialogProps) {
@@ -28,7 +28,7 @@ export function PreviewDialog({ children, form }: PreviewDialogProps) {
           </DialogDescription>
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-6">
-            <FormRenderer form={form} />
+          <FormRenderer form={form} session={null} />
         </div>
       </DialogContent>
     </Dialog>

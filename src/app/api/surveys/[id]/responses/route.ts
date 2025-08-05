@@ -41,7 +41,7 @@ export async function POST(
         surveyId,
         submittedAt: Date.now(),
         answers: responseData.answers,
-        respondentEmail: session?.email,
+        respondentEmail: session?.email || undefined,
       };
 
       const newResponseRef = surveyRef.collection('responses').doc();

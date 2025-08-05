@@ -9,7 +9,7 @@ export async function POST(
   try {
     const { id } = await params;
     const session = await getSession();
-    
+
     if (!session) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
@@ -26,12 +26,12 @@ export async function POST(
     }
 
     const survey = surveyDoc.data();
-    if (survey.ownerId !== session.uid) {
+    if (!survey || survey.ownerId !== session.uid) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     const { email } = await req.json();
-    
+
     if (!email || !email.includes('@')) {
       return NextResponse.json({ message: 'Invalid email address' }, { status: 400 });
     }
@@ -44,8 +44,8 @@ export async function POST(
       'settings.invitedEmails': updatedInvitedEmails
     });
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       message: 'Email invited successfully',
       invitedEmails: updatedInvitedEmails
     });
@@ -63,7 +63,7 @@ export async function DELETE(
   try {
     const { id } = await params;
     const session = await getSession();
-    
+
     if (!session) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
@@ -80,12 +80,12 @@ export async function DELETE(
     }
 
     const survey = surveyDoc.data();
-    if (survey.ownerId !== session.uid) {
+    if (!survey || survey.ownerId !== session.uid) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     const { email } = await req.json();
-    
+
     if (!email) {
       return NextResponse.json({ message: 'Email is required' }, { status: 400 });
     }
@@ -98,8 +98,8 @@ export async function DELETE(
       'settings.invitedEmails': updatedInvitedEmails
     });
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       message: 'Email removed successfully',
       invitedEmails: updatedInvitedEmails
     });
