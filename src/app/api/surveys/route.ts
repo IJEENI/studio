@@ -1,5 +1,5 @@
 
-import { db } from '@/lib/firebase-admin';
+import { getDb } from '@/lib/firebase-admin';
 import { Form } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
@@ -11,7 +11,13 @@ export async function GET() {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
-    const snapshot = await db!.collection('surveys').where('ownerId', '==', session.uid).get();
+    const db = getDb();
+    if (!db) {
+      console.error('Firebase database not available');
+      return NextResponse.json({ message: 'Database not available' }, { status: 500 });
+    }
+
+    const snapshot = await db.collection('surveys').where('ownerId', '==', session.uid).get();
     const surveys = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     return NextResponse.json(surveys);
   } catch (error) {
@@ -22,13 +28,19 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-     const session = await getSession();
-     console.log('Session:', session);
+    const session = await getSession();
     if (!session) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
+
+    const db = getDb();
+    if (!db) {
+      console.error('Firebase database not available');
+      return NextResponse.json({ message: 'Database not available' }, { status: 500 });
+    }
+
     const surveyData: Omit<Form, 'id'> = await req.json();
-    const docRef = await db!.collection('surveys').add({
+    const docRef = await db.collection('surveys').add({
       ...surveyData,
       ownerId: session.uid
     });

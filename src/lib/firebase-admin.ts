@@ -1,11 +1,13 @@
 
-import * as admin from 'firebase-admin';
+import { initializeApp, getApps, getApp, cert } from 'firebase-admin/app';
+import { getAuth as getFirebaseAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
 
-let app: admin.app.App;
+let app: any;
 
 function initializeFirebaseAdmin() {
-    if (admin.apps.length > 0) {
-        app = admin.app();
+    if (getApps().length > 0) {
+        app = getApp();
         return;
     }
 
@@ -15,21 +17,35 @@ function initializeFirebaseAdmin() {
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
     };
 
+
+
     if (firebaseConfig.projectId && firebaseConfig.privateKey && firebaseConfig.clientEmail) {
         try {
-            app = admin.initializeApp({
-                credential: admin.credential.cert(firebaseConfig),
-                databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
+            // Clean up the private key - remove any extra quotes or formatting
+            let cleanPrivateKey = firebaseConfig.privateKey;
+            if (cleanPrivateKey.startsWith('"') && cleanPrivateKey.endsWith('"')) {
+                cleanPrivateKey = cleanPrivateKey.slice(1, -1);
+            }
+
+            const serviceAccount = {
+                projectId: firebaseConfig.projectId,
+                privateKey: cleanPrivateKey,
+                clientEmail: firebaseConfig.clientEmail,
+            };
+
+            app = initializeApp({
+                credential: cert(serviceAccount),
             });
-            console.log("Firebase Admin SDK initialized successfully.");
         } catch (error: any) {
             console.error("Firebase Admin SDK initialization failed", error.message);
+            console.error("Error details:", error);
             // Set app to null if initialization fails to prevent further errors
             // @ts-ignore
             app = null;
         }
     } else {
         console.warn("Firebase Admin SDK not initialized. Missing environment variables.");
+        console.warn("Required: FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL");
     }
 }
 
@@ -41,19 +57,16 @@ export function getDb() {
     if (!app) {
         return null;
     }
-    return admin.firestore();
+    return getFirestore();
 }
 
 export function getAuth() {
     if (!app) {
         return null;
     }
-    return admin.auth();
+    return getFirebaseAuth();
 }
 
 export function isFirebaseAdminConfigValid(): boolean {
     return !!app;
 }
-
-export const db = getDb();
-export const auth = getAuth();

@@ -14,7 +14,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useState } from 'react';
+import { app } from '@/lib/firebase';
+import { getAuth } from 'firebase/auth';
+import { Loader2 } from 'lucide-react';
 
 interface DeleteSurveyDialogProps {
   surveyId: string;
@@ -24,29 +27,69 @@ interface DeleteSurveyDialogProps {
 export default function DeleteSurveyDialog({ surveyId, children }: DeleteSurveyDialogProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const getAuthToken = async (): Promise<string | null> => {
+    try {
+      if (!app) {
+        console.error("Firebase app not initialized");
+        return null;
+      }
+      const auth = getAuth(app);
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        return await currentUser.getIdToken();
+      }
+      return null;
+    } catch (error) {
+      console.error("Error getting auth token:", error);
+      return null;
+    }
+  };
 
   const handleDelete = async () => {
+    if (isDeleting) return;
+
+    setIsDeleting(true);
     try {
+      const authToken = await getAuthToken();
+      if (!authToken) {
+        toast({
+          title: 'Error',
+          description: 'You must be logged in to delete a survey.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       const response = await fetch(`/api/surveys/${surveyId}`, {
         method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${authToken}`
+        },
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete survey');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete survey');
       }
 
       toast({
         title: 'Success!',
         description: 'Survey deleted successfully.',
       });
+
+      // Refresh the page to update the survey list
       router.refresh();
     } catch (error) {
-      console.error(error);
+      console.error('Delete error:', error);
       toast({
         title: 'Error',
-        description: 'There was an issue deleting your survey. Please try again.',
+        description: error instanceof Error ? error.message : 'There was an issue deleting your survey. Please try again.',
         variant: 'destructive',
       });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -61,8 +104,21 @@ export default function DeleteSurveyDialog({ surveyId, children }: DeleteSurveyD
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleDelete}
+            disabled={isDeleting}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {isDeleting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Deleting...
+              </>
+            ) : (
+              'Delete'
+            )}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

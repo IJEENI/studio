@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { db, isFirebaseAdminConfigValid } from '@/lib/firebase-admin';
+import { getDb, isFirebaseAdminConfigValid } from '@/lib/firebase-admin';
 import type { Form } from '@/types';
 import { Eye, Pencil, Trash2, BarChart3, Share2 } from 'lucide-react';
 import Link from 'next/link';
@@ -13,17 +13,23 @@ import { getSession } from '@/lib/auth';
 import ShareSurveyButton from '@/components/share-survey-button';
 
 async function getSurveys(userId?: string) {
-  if (!userId || !isFirebaseAdminConfigValid() || !db) {
-    return [];
-  }
-  try {
-    const snapshot = await db.collection('surveys').where('ownerId', '==', userId).get();
-    const surveys = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Form));
-    return surveys;
-  } catch (error) {
-    console.error('Error fetching surveys:', error);
-    return [];
-  }
+    if (!userId || !isFirebaseAdminConfigValid()) {
+        return [];
+    }
+
+    const db = getDb();
+    if (!db) {
+        return [];
+    }
+
+    try {
+        const snapshot = await db.collection('surveys').where('ownerId', '==', userId).get();
+        const surveys = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Form));
+        return surveys;
+    } catch (error) {
+        console.error('Error fetching surveys:', error);
+        return [];
+    }
 }
 
 export default async function Home() {
@@ -36,13 +42,13 @@ export default async function Home() {
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-3xl font-bold">My Surveys</h1>
                     <div className="flex items-center gap-4">
-                      <UserNav session={session} />
-                      <Button asChild>
-                          <Link href="/build">Create New Survey</Link>
-                      </Button>
+                        <UserNav />
+                        <Button asChild>
+                            <Link href="/build">Create New Survey</Link>
+                        </Button>
                     </div>
                 </div>
-                
+
                 <Card>
                     <CardHeader>
                         <CardTitle>Survey List</CardTitle>
@@ -64,7 +70,11 @@ export default async function Home() {
                                             <TableCell className="font-medium">{survey.title}</TableCell>
                                             <TableCell className="text-center">{survey.responseCount || 0}</TableCell>
                                             <TableCell className="text-right space-x-2">
-                                                <ShareSurveyButton surveyId={survey.id} />
+                                                <ShareSurveyButton 
+                                                    surveyId={survey.id} 
+                                                    surveyTitle={survey.title}
+                                                    surveySettings={survey.settings}
+                                                />
                                                 <Button variant="ghost" size="icon" asChild>
                                                     <Link href={`/surveys/${survey.id}/responses`} title="Responses">
                                                         <BarChart3 />
