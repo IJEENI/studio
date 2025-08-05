@@ -14,7 +14,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 
 interface DeleteSurveyDialogProps {
   surveyId: string;
@@ -24,29 +25,50 @@ interface DeleteSurveyDialogProps {
 export default function DeleteSurveyDialog({ surveyId, children }: DeleteSurveyDialogProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
+    if (isDeleting) return;
+
+    if (!surveyId || surveyId === 'undefined' || surveyId === 'null') {
+      toast({
+        title: 'Error',
+        description: 'Invalid survey ID. Please try again.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsDeleting(true);
     try {
-      const response = await fetch(`/api/surveys/${surveyId}`, {
+      const url = `/api/surveys/${surveyId}`;
+
+      const response = await fetch(url, {
         method: 'DELETE',
+        credentials: 'include', // Include session cookies
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete survey');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete survey');
       }
 
       toast({
         title: 'Success!',
         description: 'Survey deleted successfully.',
       });
+
+      // Refresh the page to update the survey list
       router.refresh();
     } catch (error) {
-      console.error(error);
+      console.error('Delete error:', error);
       toast({
         title: 'Error',
-        description: 'There was an issue deleting your survey. Please try again.',
+        description: error instanceof Error ? error.message : 'Failed to delete survey',
         variant: 'destructive',
       });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -61,8 +83,21 @@ export default function DeleteSurveyDialog({ surveyId, children }: DeleteSurveyD
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleDelete}
+            disabled={isDeleting}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {isDeleting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Deleting...
+              </>
+            ) : (
+              'Delete'
+            )}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

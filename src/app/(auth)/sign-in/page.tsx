@@ -21,50 +21,50 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 export default function SignInPage() {
-    const [email, setEmail] = useState('')
-    const [password, setPassword] = useState('')
-    const [isLoading, setIsLoading] = useState(false)
-    const router = useRouter()
-    const { toast } = useToast()
+  const [email, setEmail] = useState('sanjay.ijeeni@gmail.com')
+  const [password, setPassword] = useState('Ijeeni#007')
+  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter()
+  const { toast } = useToast()
 
-    const handleSignIn = async (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!app) {
-            toast({
-                title: 'Error',
-                description: 'Firebase is not configured. Please check your environment variables.',
-                variant: 'destructive'
-            });
-            return;
-        }
-        setIsLoading(true);
-        try {
-            const auth = getAuth(app)
-            await signInWithEmailAndPassword(auth, email, password)
-            const idToken = await auth.currentUser?.getIdToken(true)
-
-            if (!idToken) {
-              throw new Error("Couldn't get ID token");
-            }
-            
-            await fetch('/api/auth/sign-in', {
-                method: 'POST',
-                headers: {
-                    Authorization: `Bearer ${idToken}`
-                }
-            })
-            router.push('/')
-        } catch (error: any) {
-            console.error(error)
-            toast({
-                title: 'Error',
-                description: error.message || 'There was an issue signing in.',
-                variant: 'destructive'
-            })
-        } finally {
-            setIsLoading(false);
-        }
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!app) {
+      toast({
+        title: 'Error',
+        description: 'Firebase is not configured. Please check your environment variables.',
+        variant: 'destructive'
+      });
+      return;
     }
+    setIsLoading(true);
+    try {
+      const auth = getAuth(app)
+      await signInWithEmailAndPassword(auth, email, password)
+      const idToken = await auth.currentUser?.getIdToken(true)
+
+      if (!idToken) {
+        throw new Error("Couldn't get ID token");
+      }
+
+      await fetch('/api/auth/sign-in', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`
+        }
+      })
+      router.push('/')
+    } catch (error: any) {
+      console.error(error)
+      toast({
+        title: 'Error',
+        description: error.message || 'There was an issue signing in.',
+        variant: 'destructive'
+      })
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   return (
     <Card className="w-full max-w-sm">
@@ -76,21 +76,21 @@ export default function SignInPage() {
       </CardHeader>
       <form onSubmit={handleSignIn}>
         <CardContent className="grid gap-4">
-            <div className="grid gap-2">
+          <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
             <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
-            </div>
-            <div className="grid gap-2">
+          </div>
+          <div className="grid gap-2">
             <Label htmlFor="password">Password</Label>
             <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
-            </div>
+          </div>
         </CardContent>
         <CardFooter className="flex-col">
-            <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading && <Loader2 className="animate-spin" />}
-                {isLoading ? 'Signing in...' : 'Sign in'}
-            </Button>
-            <div className="mt-4 text-center text-sm">
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading && <Loader2 className="animate-spin" />}
+            {isLoading ? 'Signing in...' : 'Sign in'}
+          </Button>
+          <div className="mt-4 text-center text-sm">
             Don't have an account?{" "}
             <Link href="/sign-up" className="underline">
               Sign up

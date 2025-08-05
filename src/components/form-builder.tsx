@@ -10,11 +10,10 @@ import { createNewQuestion } from '@/lib/constants';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { Save } from 'lucide-react';
-import { getAuth } from 'firebase/auth'; // Import Firebase Auth
+import { Save, Loader2 } from 'lucide-react';
 
 const getInitialForm = (): Form => ({
-  id: '',
+  id: '', // Will be set by server when created
   title: 'Untitled Form',
   description: '',
   questions: [
@@ -41,6 +40,7 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(
     initialData?.questions[0]?.id || null
   );
+  const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -51,10 +51,10 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
         setSelectedQuestionId(initialData.questions[0].id)
       }
     } else {
-        // Only set initial form on the client to avoid hydration mismatch
-        const clientOnlyInitialForm = getInitialForm();
-        setForm(clientOnlyInitialForm);
-        setSelectedQuestionId(clientOnlyInitialForm.questions[0].id);
+      // Only set initial form on the client to avoid hydration mismatch
+      const clientOnlyInitialForm = getInitialForm();
+      setForm(clientOnlyInitialForm);
+      setSelectedQuestionId(clientOnlyInitialForm.questions[0].id);
     }
   }, [initialData]);
 
@@ -93,7 +93,7 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
       ),
     }));
   };
-  
+
   const deleteQuestion = (id: string) => {
     setForm((prevForm) => ({
       ...prevForm,
@@ -131,21 +131,6 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
     });
   };
 
-  // Function to get Firebase Auth token
-  const getAuthToken = async (): Promise<string | null> => {
-    try {
-      const auth = getAuth();
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        return await currentUser.getIdToken();
-      }
-      return null;
-    } catch (error) {
-      console.error("Error getting auth token:", error);
-      return null;
-    }
-  };
-
   const handleSave = async () => {
     if (!form.title.trim()) {
       toast({
@@ -156,76 +141,73 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
       return;
     }
     if (form.questions.length === 0) {
-        toast({
-            title: 'Validation Error',
-            description: 'Please add at least one question to your survey.',
-            variant: 'destructive',
-          });
-          return;
+      toast({
+        title: 'Validation Error',
+        description: 'Please add at least one question to your survey.',
+        variant: 'destructive',
+      });
+      return;
     }
+
+    if (isSaving) return;
+
+    setIsSaving(true);
     const isUpdating = !!form.id;
     const url = isUpdating ? `/api/surveys/${form.id}` : '/api/surveys';
     const method = isUpdating ? 'PUT' : 'POST';
 
-    // Get the authentication token
-    const authToken = await getAuthToken();
-    console.log("Auth Token:", authToken);
-    console.log("Current User:", getAuth().currentUser);
-    if (!authToken) {
-      console.error("Authentication token not found. User is not logged in.");
-        toast({ title: 'Error', description: 'You must be logged in to save a survey.', variant: 'destructive' });
-        return;
-    }
-
     try {
+      // For new surveys, exclude the id field so server can generate it
+      const surveyData = isUpdating ? form : { ...form, id: undefined };
+
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-        body: JSON.stringify(form),
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // Include session cookies
+        body: JSON.stringify(surveyData),
       });
- console.log('Response:', response, 'Status:', response.status);
-      
 
       if (!response.ok) {
         throw new Error('Failed to save survey');
       }
 
       const savedSurvey = await response.json();
-      
+
       toast({
         title: 'Success!',
         description: `Survey ${isUpdating ? 'updated' : 'created'} successfully.`,
       });
-      
-      if (!isUpdating) {
-        router.push(`/build/${savedSurvey.id}`);
-      } else {
-        router.push(`/`);
-      }
+
+      // Small delay to ensure server-side data is updated
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Always redirect to survey list after saving
+      router.push('/');
       router.refresh();
 
-
     } catch (error) {
-      console.error('Error: ',error);
+      console.error('Error: ', error);
       toast({
         title: 'Error',
         description: 'There was an issue saving your survey. Please try again.',
         variant: 'destructive',
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleAiGenerate = (generatedData: Partial<Form>) => {
     setForm(prevForm => ({
-        ...prevForm,
-        title: generatedData.title || prevForm.title,
-        description: generatedData.description || prevForm.description,
-        questions: generatedData.questions || prevForm.questions
+      ...prevForm,
+      title: generatedData.title || prevForm.title,
+      description: generatedData.description || prevForm.description,
+      questions: generatedData.questions || prevForm.questions
     }));
     if (generatedData.questions && generatedData.questions.length > 0) {
-        setSelectedQuestionId(generatedData.questions[0].id);
+      setSelectedQuestionId(generatedData.questions[0].id);
     } else {
-        setSelectedQuestionId(null);
+      setSelectedQuestionId(null);
     }
   };
 
@@ -238,10 +220,14 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
     <div className="relative flex w-full justify-center py-8 px-4">
       <div className="w-full max-w-4xl space-y-4">
         <div className="flex justify-end mb-4">
-            <Button onClick={handleSave}>
+          <Button onClick={handleSave} disabled={isSaving}>
+            {isSaving ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
               <Save className="mr-2" />
-              {form.id ? 'Save Changes' : 'Save Survey'}
-            </Button>
+            )}
+            {form.id ? 'Save Changes' : 'Save Survey'}
+          </Button>
         </div>
         <FormHeaderEditor
           title={form.title}
@@ -263,9 +249,9 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
           />
         ))}
       </div>
-      <FormToolbar 
-        addQuestion={addQuestion} 
-        form={form} 
+      <FormToolbar
+        addQuestion={addQuestion}
+        form={form}
         onFormGenerate={handleAiGenerate}
         onSettingsChange={updateFormSettings}
       />
