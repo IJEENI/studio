@@ -153,6 +153,20 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
     }
   };
 
+  const handleAiGenerate = (generatedData: Partial<Form>) => {
+    setForm(prevForm => ({
+        ...prevForm,
+        title: generatedData.title || prevForm.title,
+        description: generatedData.description || prevForm.description,
+        questions: generatedData.questions || prevForm.questions
+    }));
+    if (generatedData.questions && generatedData.questions.length > 0) {
+        setSelectedQuestionId(generatedData.questions[0].id);
+    } else {
+        setSelectedQuestionId(null);
+    }
+  };
+
   return (
     <div className="relative flex w-full justify-center py-8 px-4">
       <div className="w-full max-w-4xl space-y-4">
@@ -182,7 +196,7 @@ export default function FormBuilder({ initialData }: FormBuilderProps) {
           />
         ))}
       </div>
-      <FormToolbar addQuestion={addQuestion} form={form} />
+      <FormToolbar addQuestion={addQuestion} form={form} onFormGenerate={handleAiGenerate} />
     </div>
   );
 }

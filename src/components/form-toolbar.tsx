@@ -16,9 +16,10 @@ import { AIGeneratorDialog } from './ai-generator-dialog';
 interface FormToolbarProps {
   addQuestion: (type: QuestionType) => void;
   form: Form;
+  onFormGenerate: (generatedData: Partial<Form>) => void;
 }
 
-export default function FormToolbar({ addQuestion, form }: FormToolbarProps) {
+export default function FormToolbar({ addQuestion, form, onFormGenerate }: FormToolbarProps) {
   return (
     <div className="fixed top-1/2 -translate-y-1/2 right-4 md:right-8 lg:right-16 z-10">
       <div className="flex flex-col gap-2 p-2 bg-card rounded-lg shadow-lg border">
@@ -44,7 +45,7 @@ export default function FormToolbar({ addQuestion, form }: FormToolbarProps) {
           </Button>
         </PreviewDialog>
 
-        <AIGeneratorDialog>
+        <AIGeneratorDialog onFormGenerate={onFormGenerate}>
            <Button variant="ghost" size="icon" aria-label="Generate with AI">
             <Bot className="h-6 w-6" />
           </Button>
