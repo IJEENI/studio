@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState } from 'react';
@@ -112,9 +111,14 @@ export default function FormRenderer({ form, session }: FormRendererProps) {
                 </TableHeader>
                 <TableBody>
                     {question.rows?.map(row => (
-                        <TableRow key={row.id}>
+                         <TableRow key={row.id}>
                             <TableCell>{row.value}</TableCell>
-                             <RadioGroup className="flex justify-around" onValueChange={(val) => handleValueChange(id, {...value, [row.value]: val})} value={value?.[row.value]} required={required}>
+                            <RadioGroup 
+                                className="flex justify-around items-center contents" 
+                                onValueChange={(val) => handleValueChange(id, {...value, [row.value]: val})} 
+                                value={value?.[row.value]} 
+                                required={required}
+                            >
                                 {question.columns?.map(col => (
                                     <TableCell key={col.id} className="text-center">
                                         <RadioGroupItem value={col.value} id={`${question.id}-${row.id}-${col.id}`} />
@@ -251,3 +255,5 @@ export default function FormRenderer({ form, session }: FormRendererProps) {
     </div>
   );
 }
+
+    
